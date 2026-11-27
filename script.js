@@ -1,5 +1,5 @@
 // Replace with your OpenWeatherMap API key
-const API_KEY = '21545607cf37114f354fb7f402d9a512';
+const API_KEY = 'YOUR_API_KEY_HERE';
 
 const cityInput = document.getElementById('cityInput');
 const searchBtn = document.getElementById('searchBtn');
@@ -54,20 +54,15 @@ async function getWeather(city) {
     errorMessage.classList.remove('active');
 
     try {
-        console.log('Fetching weather for:', city);
-        console.log('Using API key:', API_KEY.substring(0, 8) + '...');
 
         // Fetch current weather
-        const currentUrl = `https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${API_KEY}`;
-        console.log('Requesting weather data...');
+        const currentUrl = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&units=metric&appid=${API_KEY}`;
 
         const currentResponse = await fetch(currentUrl);
         
-        console.log('Response status:', currentResponse.status);
 
         if (!currentResponse.ok) {
             const errorData = await currentResponse.json();
-            console.error('API Error:', errorData);
             
             if (currentResponse.status === 401) {
                 throw new Error('Invalid API key. Please check your API key in script.js');
@@ -79,26 +74,22 @@ async function getWeather(city) {
         }
 
         const currentData = await currentResponse.json();
-        console.log('Weather data received successfully!');
 
         // Fetch forecast
         const forecastResponse = await fetch(
-            `https://api.openweathermap.org/data/2.5/forecast?q=${city}&units=metric&appid=${API_KEY}`
+            `https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(city)}&units=metric&appid=${API_KEY}`
         );
 
         if (!forecastResponse.ok) {
-            console.warn('Forecast data not available');
             // Still display current weather even if forecast fails
             displayWeather(currentData, { list: [] });
             return;
         }
 
         const forecastData = await forecastResponse.json();
-        console.log('Forecast data received successfully!');
 
         displayWeather(currentData, forecastData);
     } catch (error) {
-        console.error('Error details:', error);
         showError(error.message);
     } finally {
         loading.classList.remove('active');
@@ -131,20 +122,25 @@ function displayWeather(current, forecast) {
 
                 const forecastCard = document.createElement('div');
                 forecastCard.className = 'forecast-card';
-                forecastCard.innerHTML = `
-                    <div class="forecast-day">${dayName}</div>
-                    <div class="forecast-icon">${weatherIcons[day.weather[0].icon] || '🌤️'}</div>
-                    <div class="forecast-temp">${Math.round(day.main.temp)}°C</div>
-                    <div style="font-size: 0.9rem; margin-top: 5px;">${day.weather[0].main}</div>
-                `;
+                const parts = [
+                    ['forecast-day', dayName],
+                    ['forecast-icon', weatherIcons[day.weather[0].icon] || '🌤️'],
+                    ['forecast-temp', `${Math.round(day.main.temp)}°C`],
+                    ['forecast-condition', day.weather[0].main]
+                ];
+                for (const [className, text] of parts) {
+                    const part = document.createElement('div');
+                    part.className = className;
+                    part.textContent = text;
+                    forecastCard.appendChild(part);
+                }
+
                 forecastGrid.appendChild(forecastCard);
             }
         }
 
         weatherCard.classList.add('active');
-        console.log('Weather display updated successfully!');
     } catch (error) {
-        console.error('Error displaying weather:', error);
         showError('Error displaying weather data');
     }
 }
@@ -153,22 +149,14 @@ function displayWeather(current, forecast) {
 function showError(message) {
     errorMessage.textContent = message;
     errorMessage.classList.add('active');
-    console.error('Showing error:', message);
     setTimeout(() => {
         errorMessage.classList.remove('active');
     }, 5000);
 }
 
-// Test API key on page load
+// Warn on page load if the API key is missing
 window.addEventListener('load', () => {
-    console.log('=== Weather Dashboard Loaded ===');
-    console.log('API Key is set:', API_KEY !== 'YOUR_API_KEY_HERE');
-    
     if (API_KEY === 'YOUR_API_KEY_HERE') {
-        console.warn('⚠️ API key not set! Please add your OpenWeatherMap API key.');
         showError('Please add your OpenWeatherMap API key in script.js');
-    } else {
-        console.log('✅ API key found. Ready to fetch weather data!');
-        console.log('Tip: Open browser console (F12) to see detailed logs');
     }
 });
